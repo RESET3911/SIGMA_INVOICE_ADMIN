@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SiG INVOICE FILE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050505'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='42' fill='%23ffffff' text-anchor='middle'%3E%CE%A3%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root { --bg:#050505; --line:rgba(255,255,255,0.1); --text:#f4f4f2; --text-2:rgba(244,244,242,0.62); --error:#ff5c5c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Zen Kaku Gothic New', sans-serif; min-height: 100dvh; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--line); font-family: monospace; font-size: 12px; letter-spacing: 0.1em; }
+    header .path { color: var(--text-2); word-break: break-all; }
+    .actions a, .actions button { font-family: monospace; font-size: 11px; letter-spacing: 0.1em; color: var(--text-2); background: none; border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; text-decoration: none; margin-left: 8px; }
+    .actions a:hover, .actions button:hover { color: var(--text); border-color: var(--text); }
+    main { flex: 1; display: grid; place-items: center; padding: 0; }
+    iframe, img { width: 100%; height: 100%; border: none; }
+    img { object-fit: contain; background: #111; }
+    .center { text-align: center; padding: 40px 20px; font-family: monospace; font-size: 13px; letter-spacing: 0.1em; color: var(--text-2); }
+    .center.error { color: var(--error); }
+    input { background: transparent; border: none; border-bottom: 1px solid var(--line); color: var(--text); padding: 8px 2px; outline: none; font-size: 14px; width: 280px; margin: 16px 0; display: block; margin-inline: auto; }
+    button.primary { margin-top: 8px; background: none; color: var(--text); border: 1px solid var(--text); padding: 10px 24px; font-family: monospace; letter-spacing: 0.12em; cursor: pointer; }
+    button.primary:hover { background: var(--text); color: var(--bg); }
+  </style>
+</head>
+<body>
+  <header>
+    <span>Σ&nbsp; FILE VIEWER / <span class="path" id="path"></span></span>
+    <span class="actions">
+      <button id="dl" style="display:none">DOWNLOAD ↓</button>
+      <a href="./">ADMIN →</a>
+    </span>
+  </header>
+  <main id="main"><div class="center" id="status">LOADING …</div></main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const p = new URLSearchParams(location.search).get('p') || '';
+    $('path').textContent = p;
+    const KEY_STORE = 'sigma_admin_key';
+
+    async function load(key) {
+      $('status').textContent = 'LOADING …';
+      const res = await fetch('/api/file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+        body: JSON.stringify({ p }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || `エラー (${res.status})`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const main = $('main');
+      main.innerHTML = '';
+      if (blob.type === 'application/pdf') {
+        const f = document.createElement('iframe'); f.src = url; main.appendChild(f);
+      } else {
+        const img = document.createElement('img'); img.src = url; main.appendChild(img);
+      }
+      const dl = $('dl');
+      dl.style.display = '';
+      dl.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = p.split('/').pop(); a.click(); };
+      sessionStorage.setItem(KEY_STORE, key);
+    }
+
+    function askKey(msg) {
+      $('main').innerHTML = `<div class="center">${msg || '管理キーを入力してください。'}<input type="password" id="key" /><button class="primary" id="go">UNLOCK →</button></div>`;
+      const go = () => load($('key').value.trim()).catch((e) => askKey(e.message));
+      $('go').addEventListener('click', go);
+      $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+      $('key').focus();
+    }
+
+    if (!p) {
+      $('status').textContent = 'ファイルが指定されていません。';
+    } else {
+      const saved = sessionStorage.getItem(KEY_STORE);
+      if (saved) load(saved).catch((e) => askKey(e.message));
+      else askKey();
+    }
+  </script>
+</body>
+</html>

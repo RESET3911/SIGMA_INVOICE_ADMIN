@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>SiG INVOICE ADMIN</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23050505'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='42' fill='%23ffffff' text-anchor='middle'%3E%CE%A3%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Space+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050505;
+      --line: rgba(255,255,255,0.10);
+      --line-dim: rgba(255,255,255,0.05);
+      --text: #f4f4f2;
+      --text-2: rgba(244,244,242,0.62);
+      --text-3: rgba(244,244,242,0.34);
+      --live: #38e07b;
+      --error: #ff5c5c;
+      --font-display: 'Archivo', 'Zen Kaku Gothic New', sans-serif;
+      --font-body: 'Zen Kaku Gothic New', 'Archivo', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+    ::selection { background: #fff; color: #000; }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(var(--line-dim) 1px, transparent 1px), linear-gradient(90deg, var(--line-dim) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 40%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 40%, transparent 100%);
+    }
+    .page { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px) 80px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark { width: 40px; height: 40px; border: 1px solid var(--text); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 22px; }
+    .brand-name { font-family: var(--font-display); font-weight: 800; font-stretch: 115%; font-size: 15px; letter-spacing: 0.08em; }
+    .brand-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); letter-spacing: 0.22em; margin-top: 2px; }
+    .lock-btn { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--text-3); background: none; border: none; cursor: pointer; }
+    .lock-btn:hover { color: var(--text); }
+
+    h1 { font-family: var(--font-display); font-weight: 850; font-stretch: 120%; font-size: clamp(30px, 6vw, 48px); line-height: 1; letter-spacing: -0.02em; padding: clamp(32px, 6vh, 56px) 0 12px; }
+    .lead { color: var(--text-2); font-size: 13px; line-height: 2; margin-bottom: 36px; }
+
+    .sect-head { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.3em; color: var(--text-2); border-bottom: 1px solid var(--line); padding-bottom: 10px; margin: 44px 0 20px; display: flex; justify-content: space-between; }
+
+    label { display: block; }
+    .lbl { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.18em; color: var(--text-3); margin-bottom: 8px; display: block; }
+    .req { color: var(--live); }
+    input, select, textarea {
+      width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--line);
+      color: var(--text); font-family: var(--font-body); font-size: 15px; padding: 8px 2px 10px; border-radius: 0; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-bottom-color: var(--text); }
+    select { appearance: none; cursor: pointer; }
+    select option { background: #111; color: var(--text); }
+    .row { display: grid; gap: 18px 24px; grid-template-columns: 1fr 1fr; }
+    .row .full { grid-column: 1 / -1; }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+
+    .btn {
+      background: transparent; color: var(--text); border: 1px solid var(--text); padding: 14px 26px;
+      font-family: var(--font-display); font-weight: 800; font-stretch: 112%; font-size: 14px; letter-spacing: 0.14em; cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn:hover:not(:disabled) { background: var(--text); color: var(--bg); }
+    .btn:disabled { opacity: 0.4; cursor: wait; }
+    .btn-sm { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; padding: 6px 12px; border: 1px solid var(--line); background: none; color: var(--text-2); cursor: pointer; }
+    .btn-sm:hover { border-color: var(--text); color: var(--text); }
+
+    .vendor { border-bottom: 1px solid var(--line); padding: 22px 4px; }
+    .vendor-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .vendor-name { font-family: var(--font-display); font-weight: 800; font-stretch: 112%; font-size: 22px; }
+    .vendor-status { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; }
+    .vendor-status.ok { color: var(--live); }
+    .vendor-status.ng { color: var(--error); }
+    .vendor-meta { color: var(--text-3); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; margin-top: 8px; line-height: 2; word-break: break-all; }
+    .vendor-url { color: var(--text-2); }
+    .vendor-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    .msg { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; margin-top: 14px; min-height: 1em; line-height: 1.9; word-break: break-all; }
+    .msg.error { color: var(--error); }
+    .msg.ok { color: var(--live); }
+    .hidden { display: none; }
+    .gate-box { max-width: 420px; padding-top: 8vh; }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="page">
+    <header>
+      <span class="brand">
+        <span class="brand-mark">Σ</span>
+        <span>
+          <span class="brand-name">SiG INVOICE ADMIN</span>
+          <div class="brand-sub">TOKEN &amp; TEMPLATE CONSOLE</div>
+        </span>
+      </span>
+      <button class="lock-btn hidden" id="lock">LOCK ↩</button>
+    </header>
+
+    <!-- 管理キー入力 -->
+    <section class="gate-box" id="gate">
+      <h1>UNLOCK</h1>
+      <p class="lead">管理キーを入力してください。</p>
+      <label><span class="lbl">ADMIN KEY</span><input type="password" id="key" autocomplete="current-password" /></label>
+      <div style="margin-top:24px"><button class="btn" id="unlock">UNLOCK →</button></div>
+      <p class="msg" id="gate-msg"></p>
+    </section>
+
+    <!-- 本体 -->
+    <main class="hidden" id="main">
+      <h1>CONSOLE</h1>
+      <p class="lead">取引先ごとに提出トークンを発行し、テンプレート（登録番号・メール・税率・支払期日・源泉）を設定します。<br />テンプレートは提出フォームに自動反映されるので、取引先は毎回入力し直す必要がありません。</p>
+
+      <div class="sect-head"><span>00 / ダッシュボード</span><span id="dash-month"></span></div>
+      <div class="row" id="dash" style="gap:14px 24px">
+        <div><span class="lbl">今月の受領</span><span class="vendor-name" id="d-recv">–</span></div>
+        <div><span class="lbl">未払（全体・差引）</span><span class="vendor-name" id="d-unpaid">–</span></div>
+        <div><span class="lbl">7日以内に支払期日</span><span class="vendor-name" id="d-due">–</span></div>
+        <div><span class="lbl">要確認 / 差戻し中</span><span class="vendor-name" id="d-review">–</span></div>
+      </div>
+
+      <div class="sect-head"><span>01 / 取引先の発行・編集</span></div>
+      <form id="create">
+        <div class="row">
+          <label><span class="lbl">取引先名 <span class="req">*</span></span><input type="text" id="c-name" required maxlength="60" /></label>
+          <label><span class="lbl">登録番号（T+13桁・任意）</span><input type="text" id="c-reg" pattern="T\d{13}" maxlength="14" placeholder="T1234567890123" /></label>
+          <label><span class="lbl">連絡先メール（任意）</span><input type="email" id="c-email" maxlength="120" /></label>
+          <label><span class="lbl">税率区分</span>
+            <select id="c-tax"><option>10%</option><option>8%</option><option>0%</option><option>混在</option></select>
+          </label>
+          <label><span class="lbl">支払期日ルール</span>
+            <select id="c-due"><option>翌月末</option><option>翌々月末</option><option>手動</option></select>
+          </label>
+          <label><span class="lbl">源泉徴収</span>
+            <select id="c-wh"><option value="">対象外</option><option value="1">源泉対象（個人事業主など）</option></select>
+          </label>
+          <label><span class="lbl">備考（任意）</span><input type="text" id="c-note" maxlength="200" /></label>
+        </div>
+        <div style="margin-top:26px;display:flex;gap:12px;align-items:center">
+          <button class="btn" type="submit" id="c-btn">ISSUE TOKEN →</button>
+          <button class="btn-sm hidden" type="button" id="c-cancel">編集をやめる</button>
+        </div>
+        <p class="msg" id="c-msg"></p>
+      </form>
+
+      <div class="sect-head"><span>02 / 発行済み</span><span id="count"></span></div>
+      <div id="list"></div>
+      <p class="msg" id="list-msg"></p>
+
+      <div class="sect-head"><span>03 / 受領一覧</span>
+        <span>
+          <select id="l-status" style="width:auto;border:none;font-family:var(--font-mono);font-size:11px;color:var(--text-2);padding:0 4px">
+            <option value="">すべて</option><option>未払</option><option>支払済</option><option>保留</option><option>差戻し</option>
+          </select>
+        </span>
+      </div>
+      <div id="ledger"></div>
+      <p class="msg" id="ledger-msg"></p>
+
+      <div class="sect-head"><span>04 / メンテナンス</span></div>
+      <div class="row">
+        <div>
+          <span class="lbl">会計ソフト用CSV（対象月の明細）</span>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input type="month" id="ex-month" style="width:auto" />
+            <button class="btn-sm" id="ex-btn">EXPORT CSV ↓</button>
+          </div>
+        </div>
+        <div>
+          <span class="lbl">孤児ファイル（台帳に紐づかないアップロード）</span>
+          <button class="btn-sm" id="orphan-btn">SCAN</button>
+        </div>
+      </div>
+      <div id="orphans" style="margin-top:14px"></div>
+      <p class="msg" id="mt-msg"></p>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const FORM_BASE = 'https://sigma-invoice.vercel.app/?t=';
+    const KEY_STORE = 'sigma_admin_key';
+    let adminKey = sessionStorage.getItem(KEY_STORE) || '';
+
+    const api = async (method, body) => {
+      const res = await fetch('/api/vendors', {
+        method,
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `エラー (${res.status})`);
+      return json;
+    };
+
+    function setMsg(el, text, isError = false) {
+      el.textContent = text;
+      el.className = 'msg' + (text ? (isError ? ' error' : ' ok') : '');
+    }
+
+    async function copy(text, btn) {
+      try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = 'COPIED ✓'; setTimeout(() => (btn.textContent = t), 1200); }
+      catch { prompt('コピーしてください:', text); }
+    }
+
+    function render(vendors) {
+      $('count').textContent = `Σ = ${vendors.length}`;
+      const list = $('list');
+      list.innerHTML = '';
+      for (const v of vendors) {
+        const url = FORM_BASE + v.token;
+        const el = document.createElement('article');
+        el.className = 'vendor';
+        el.innerHTML = `
+          <div class="vendor-top">
+            <span class="vendor-name"></span>
+            <span class="vendor-status ${v.status === '有効' ? 'ok' : 'ng'}">● ${v.status === '有効' ? 'ACTIVE' : 'REVOKED'}</span>
+          </div>
+          <div class="vendor-meta">
+            <span class="vendor-url"></span><br />
+            <span class="vendor-tpl"></span>
+          </div>
+          <div class="vendor-actions">
+            <button class="btn-sm act-copy">COPY URL</button>
+            <button class="btn-sm act-edit">テンプレ編集</button>
+            <button class="btn-sm act-toggle">${v.status === '有効' ? '失効させる' : '有効化'}</button>
+            <button class="btn-sm act-reissue">トークン再発行</button>
+          </div>`;
+        el.querySelector('.vendor-name').textContent = v.name;
+        el.querySelector('.vendor-url').textContent = url;
+        el.querySelector('.vendor-tpl').textContent =
+          `TEMPLATE: ${v.regNumber || '登録番号なし(免税)'} / ${v.email || 'メール未設定'} / ${v.taxRate} / 支払期日:${v.dueRule}${v.withholding ? ' / 源泉対象' : ''}${v.note ? ' / ' + v.note : ''}`;
+        el.querySelector('.act-copy').addEventListener('click', (e) => copy(url, e.target));
+        el.querySelector('.act-edit').addEventListener('click', () => startEdit(v));
+        el.querySelector('.act-toggle').addEventListener('click', async () => {
+          if (v.status === '有効' && !confirm(`「${v.name}」のトークンを失効させます。よろしいですか？`)) return;
+          try { await api('PATCH', { id: v.id, action: v.status === '有効' ? 'revoke' : 'activate' }); load(); }
+          catch (e) { setMsg($('list-msg'), e.message, true); }
+        });
+        el.querySelector('.act-reissue').addEventListener('click', async () => {
+          if (!confirm(`「${v.name}」のトークンを再発行します。旧URLは使えなくなります。よろしいですか？`)) return;
+          try { const r = await api('PATCH', { id: v.id, action: 'reissue' }); await load(); setMsg($('list-msg'), `再発行しました: ${FORM_BASE}${r.token}`); }
+          catch (e) { setMsg($('list-msg'), e.message, true); }
+        });
+        list.appendChild(el);
+      }
+    }
+
+    // ---- 受領一覧 ----
+    const ledgerApi = async (method, body, qs = '') => {
+      const res = await fetch('/api/ledger' + qs, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `エラー (${res.status})`);
+      return json;
+    };
+
+    const yen = (n) => '¥' + Number(n || 0).toLocaleString('ja-JP');
+    function renderLedger(entries) {
+      const box = $('ledger');
+      box.innerHTML = '';
+      if (!entries.length) { box.innerHTML = '<p class="msg">該当なし</p>'; return; }
+      for (const e of entries) {
+        const el = document.createElement('article');
+        el.className = 'vendor';
+        const statusCls = e.status === '未払' || e.status === '差戻し' ? 'ng' : 'ok';
+        el.innerHTML = `
+          <div class="vendor-top">
+            <span class="vendor-name" style="font-size:17px"></span>
+            <span class="vendor-status ${statusCls}">● ${e.status}${e.needsReview ? ' ⚠要確認' : ''}</span>
+          </div>
+          <div class="vendor-meta"><span class="l-meta"></span></div>
+          <div class="vendor-actions">
+            <button class="btn-sm act-file">FILE</button>
+            <button class="btn-sm act-paid">支払済にする</button>
+            <button class="btn-sm act-hold">保留</button>
+            <button class="btn-sm act-return">差戻し</button>
+            <a class="btn-sm" style="text-decoration:none" href="${e.url}" target="_blank" rel="noopener">NOTION ↗</a>
+          </div>`;
+        el.querySelector('.vendor-name').textContent = `${e.vendor} / ${e.invoiceNo}`;
+        el.querySelector('.l-meta').textContent =
+          `発行 ${e.issueDate} / 期日 ${e.dueDate} / 税込 ${yen(e.amountInc)}` +
+          (e.withholding ? ` / 源泉 ${yen(e.withholding)} → 差引 ${yen(e.netAmount)}` : '') +
+          (e.returnReason ? ` / 差戻し理由: ${e.returnReason}` : '');
+        el.querySelector('.act-file').addEventListener('click', () => {
+          if (!e.filePath) { setMsg($('ledger-msg'), 'この行にはファイルパスがありません(旧形式)。NotionのファイルURLから開いてください。', true); return; }
+          window.open(`file.html?p=${encodeURIComponent(e.filePath)}`, '_blank');
+        });
+        const act = (action, reason) => ledgerApi('PATCH', { id: e.id, action, reason })
+          .then(() => loadLedger())
+          .catch((err) => setMsg($('ledger-msg'), err.message, true));
+        el.querySelector('.act-paid').addEventListener('click', () => act(e.status === '支払済' ? 'unpaid' : 'paid'));
+        el.querySelector('.act-hold').addEventListener('click', () => act('hold'));
+        el.querySelector('.act-return').addEventListener('click', () => {
+          const reason = prompt(`「${e.vendor} / ${e.invoiceNo}」を差し戻します。理由を入力してください（取引先へメール送信されます）:`);
+          if (reason && reason.trim()) act('return', reason.trim());
+        });
+        box.appendChild(el);
+      }
+    }
+
+    async function loadLedger() {
+      const st = $('l-status').value;
+      const { entries } = await ledgerApi('GET', null, st ? `?status=${encodeURIComponent(st)}` : '');
+      renderLedger(entries);
+    }
+    $('l-status').addEventListener('change', () => loadLedger().catch((e) => setMsg($('ledger-msg'), e.message, true)));
+
+    // ---- ダッシュボード ----
+    const thisMonth = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 7);
+    async function loadDash() {
+      const month = thisMonth();
+      $('dash-month').textContent = month;
+      const [recv, unpaid] = await Promise.all([
+        ledgerApi('GET', null, `?month=${month}`),
+        ledgerApi('GET', null, '?status=未払'),
+      ]);
+      const sum = (arr) => arr.reduce((a, e) => a + (e.netAmount || 0), 0);
+      $('d-recv').textContent = `${recv.entries.length}件 / ${yen(sum(recv.entries))}`;
+      $('d-unpaid').textContent = `${unpaid.entries.length}件 / ${yen(sum(unpaid.entries))}`;
+      const week = new Date(Date.now() + (9 * 3600 + 7 * 86400) * 1000).toISOString().slice(0, 10);
+      const dueSoon = unpaid.entries.filter((e) => e.dueDate && e.dueDate <= week);
+      $('d-due').textContent = `${dueSoon.length}件 / ${yen(sum(dueSoon))}`;
+      const review = recv.entries.filter((e) => e.needsReview).length;
+      const returned = await ledgerApi('GET', null, '?status=差戻し');
+      $('d-review').textContent = `${review}件 / ${returned.entries.length}件`;
+    }
+
+    // ---- メンテナンス ----
+    $('ex-month').value = thisMonth();
+    $('ex-btn').addEventListener('click', async () => {
+      const m = $('ex-month').value;
+      if (!m) return;
+      setMsg($('mt-msg'), 'EXPORTING …');
+      try {
+        const res = await fetch(`/api/export?month=${m}`, { headers: { 'x-admin-key': adminKey } });
+        if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error || `エラー (${res.status})`); }
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `invoice_${m}.csv`;
+        a.click();
+        setMsg($('mt-msg'), `invoice_${m}.csv をダウンロードしました。`);
+      } catch (e) { setMsg($('mt-msg'), e.message, true); }
+    });
+
+    $('orphan-btn').addEventListener('click', async () => {
+      setMsg($('mt-msg'), 'SCANNING …');
+      const box = $('orphans');
+      box.innerHTML = '';
+      try {
+        const res = await fetch('/api/orphans', { headers: { 'x-admin-key': adminKey } });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error || `エラー (${res.status})`);
+        if (!j.orphans.length) { setMsg($('mt-msg'), '孤児ファイルはありません。'); return; }
+        setMsg($('mt-msg'), `${j.orphans.length}件見つかりました。内容を確認してから削除してください。`);
+        for (const o of j.orphans) {
+          const el = document.createElement('div');
+          el.className = 'vendor';
+          el.style.padding = '12px 4px';
+          el.innerHTML = `
+            <div class="vendor-meta" style="margin-top:0"><span class="o-path"></span> (${(o.size / 1024).toFixed(1)}KB / ${String(o.uploadedAt).slice(0, 10)})</div>
+            <div class="vendor-actions" style="margin-top:8px">
+              <button class="btn-sm o-view">VIEW</button>
+              <button class="btn-sm o-del">削除</button>
+            </div>`;
+          el.querySelector('.o-path').textContent = o.pathname;
+          el.querySelector('.o-view').addEventListener('click', () => window.open(`file.html?p=${encodeURIComponent(o.pathname)}`, '_blank'));
+          el.querySelector('.o-del').addEventListener('click', async () => {
+            if (!confirm(`${o.pathname} を完全に削除します。よろしいですか？`)) return;
+            try {
+              const r = await fetch('/api/orphans', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+                body: JSON.stringify({ p: o.pathname }),
+              });
+              const jj = await r.json();
+              if (!r.ok) throw new Error(jj.error || 'エラー');
+              el.remove();
+            } catch (e) { setMsg($('mt-msg'), e.message, true); }
+          });
+          box.appendChild(el);
+        }
+      } catch (e) { setMsg($('mt-msg'), e.message, true); }
+    });
+
+    async function load() {
+      const { vendors } = await api('GET');
+      render(vendors);
+      loadLedger().catch((e) => setMsg($('ledger-msg'), e.message, true));
+      loadDash().catch(() => {});
+    }
+
+    async function unlock() {
+      adminKey = $('key').value.trim();
+      if (!adminKey) return;
+      setMsg($('gate-msg'), 'CHECKING …');
+      try {
+        await load();
+        sessionStorage.setItem(KEY_STORE, adminKey);
+        $('gate').classList.add('hidden');
+        $('main').classList.remove('hidden');
+        $('lock').classList.remove('hidden');
+        setMsg($('gate-msg'), '');
+      } catch (e) {
+        setMsg($('gate-msg'), e.message, true);
+      }
+    }
+    $('unlock').addEventListener('click', (e) => { e.preventDefault(); unlock(); });
+    $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); unlock(); } });
+    $('lock').addEventListener('click', () => { sessionStorage.removeItem(KEY_STORE); location.reload(); });
+
+    // ---- 新規発行 / テンプレ編集（同じフォームを使う）----
+    let editingId = null;
+    function startEdit(v) {
+      editingId = v.id;
+      $('c-name').value = v.name;
+      $('c-reg').value = v.regNumber;
+      $('c-email').value = v.email;
+      $('c-tax').value = v.taxRate;
+      $('c-due').value = v.dueRule;
+      $('c-wh').value = v.withholding ? '1' : '';
+      $('c-note').value = v.note;
+      $('c-btn').textContent = 'UPDATE →';
+      $('c-cancel').classList.remove('hidden');
+      setMsg($('c-msg'), `編集中: ${v.name}`);
+      $('c-name').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function endEdit() {
+      editingId = null;
+      $('create').reset();
+      $('c-btn').textContent = 'ISSUE TOKEN →';
+      $('c-cancel').classList.add('hidden');
+      setMsg($('c-msg'), '');
+    }
+    $('c-cancel').addEventListener('click', endEdit);
+
+    $('create').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!e.target.checkValidity()) { setMsg($('c-msg'), '入力内容を確認してください。', true); return; }
+      const fields = {
+        name: $('c-name').value.trim(),
+        regNumber: $('c-reg').value.trim(),
+        email: $('c-email').value.trim(),
+        taxRate: $('c-tax').value,
+        dueRule: $('c-due').value,
+        withholding: !!$('c-wh').value,
+        note: $('c-note').value.trim(),
+      };
+      $('c-btn').disabled = true;
+      try {
+        if (editingId) {
+          await api('PATCH', { id: editingId, action: 'update', fields });
+          endEdit();
+          await load();
+          setMsg($('c-msg'), '更新しました。');
+        } else {
+          const { vendor } = await api('POST', fields);
+          e.target.reset();
+          await load();
+          setMsg($('c-msg'), `発行しました: ${FORM_BASE}${vendor.token}`);
+        }
+      } catch (err) {
+        setMsg($('c-msg'), err.message, true);
+      } finally {
+        $('c-btn').disabled = false;
+      }
+    });
+
+    // 既にキーがあれば自動アンロック
+    if (adminKey) { $('key').value = adminKey; unlock(); }
+  </script>
+</body>
+</html>
